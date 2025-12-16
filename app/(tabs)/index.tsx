@@ -1,98 +1,338 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { FlatList, ListRenderItemInfo, SafeAreaView, StatusBar, StyleSheet, Text, TextInput, View, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { db } from '../../firebaseConfig';
+import { collection, addDoc, getDocs } from 'firebase/firestore';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+interface Product {
+  id: string;
+  name: string;
+  priceRewe: number;
+  priceAldi: number;
+  priceLidl: number;
+  barcode?: string;
+}
 
-export default function HomeScreen() {
+export default function App() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Firebase'den ürünleri çek
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      const querySnapshot = await getDocs(collection(db, 'products'));
+      const productsData: Product[] = [];
+      
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        productsData.push({
+          id: doc.id,
+          name: data.name,
+          priceRewe: data.priceRewe || 0,
+          priceAldi: data.priceAldi || 0,
+          priceLidl: data.priceLidl || 0,
+          barcode: data.barcode,
+        });
+      });
+      
+      setProducts(productsData);
+    } catch (error: any) {
+      Alert.alert('Hata', `Ürünler yüklenemedi: ${error.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // En ucuz marketi bul
+  const findCheapest = (product: Product) => {
+    const prices: Record<string, number> = {
+      'REWE': product.priceRewe,
+      'Aldi': product.priceAldi,
+      'Lidl': product.priceLidl
+    };
+    
+    let cheapest = 'REWE';
+    let lowestPrice = prices.REWE;
+    
+    Object.keys(prices).forEach(store => {
+      if (prices[store] > 0 && (lowestPrice === 0 || prices[store] < lowestPrice)) {
+        lowestPrice = prices[store];
+        cheapest = store;
+      }
+    });
+    
+    return cheapest;
+  };
+
+  // Filtreleme
+  const filteredProducts = products.filter(product =>
+    product.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const renderProduct = ({ item }: ListRenderItemInfo<Product>) => {
+    const cheapest = findCheapest(item);
+    
+    return (
+      <View style={styles.productCard}>
+        <Text style={styles.productName}>{item.name}</Text>
+        {item.barcode && (
+          <Text style={styles.barcode}>Barkod: {item.barcode}</Text>
+        )}
+        
+        <View style={styles.pricesContainer}>
+          <View style={[styles.priceBox, cheapest === 'REWE' && item.priceRewe > 0 && styles.cheapestBox]}>
+            <Text style={styles.storeName}>REWE</Text>
+            <Text style={[styles.price, cheapest === 'REWE' && item.priceRewe > 0 && styles.cheapestPrice]}>
+              {item.priceRewe > 0 ? `€${item.priceRewe.toFixed(2)}` : '—'}
+            </Text>
+          </View>
+          
+          <View style={[styles.priceBox, cheapest === 'Aldi' && item.priceAldi > 0 && styles.cheapestBox]}>
+            <Text style={styles.storeName}>Aldi</Text>
+            <Text style={[styles.price, cheapest === 'Aldi' && item.priceAldi > 0 && styles.cheapestPrice]}>
+              {item.priceAldi > 0 ? `€${item.priceAldi.toFixed(2)}` : '—'}
+            </Text>
+          </View>
+          
+          <View style={[styles.priceBox, cheapest === 'Lidl' && item.priceLidl > 0 && styles.cheapestBox]}>
+            <Text style={styles.storeName}>Lidl</Text>
+            <Text style={[styles.price, cheapest === 'Lidl' && item.priceLidl > 0 && styles.cheapestPrice]}>
+              {item.priceLidl > 0 ? `€${item.priceLidl.toFixed(2)}` : '—'}
+            </Text>
+          </View>
+        </View>
+        
+        {/* En ucuz göster (sadece fiyat varsa) */}
+        {(item.priceRewe > 0 || item.priceAldi > 0 || item.priceLidl > 0) && (
+          <Text style={styles.cheapestTag}>
+            En ucuz: {cheapest} (€{
+              Math.min(
+                ...[item.priceRewe, item.priceAldi, item.priceLidl].filter(p => p > 0)
+              ).toFixed(2)
+            })
+          </Text>
+        )}
+      </View>
+    );
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.title}>🛒 Market Fiyat Karşılaştırma</Text>
+          <Text style={styles.subtitle}>Alman marketlerinde en ucuz fiyatı bul</Text>
+        </View>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#4caf50" />
+          <Text style={styles.loadingText}>Ürünler yükleniyor...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" />
+      
+      <View style={styles.header}>
+        <Text style={styles.title}>🛒 Market Fiyat Karşılaştırma</Text>
+        <Text style={styles.subtitle}>Alman marketlerinde en ucuz fiyatı bul</Text>
+      </View>
+      
+      <TextInput
+        style={styles.searchInput}
+        placeholder="Ürün ara (örn: Milch, Butter, Eier)..."
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+      />
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      {/* Test butonu - geliştirme bittikten sonra silebilirsiniz */}
+      <TouchableOpacity 
+        style={styles.testButton}
+        onPress={async () => {
+          try {
+            await addDoc(collection(db, 'products'), {
+              name: 'Test Ürün ' + Date.now(),
+              barcode: '123456789' + Date.now(),
+              priceRewe: 2.99,
+              priceAldi: 2.49,
+              priceLidl: 2.39,
+              createdAt: new Date()
+            });
+            Alert.alert('Başarılı!', 'Test ürünü eklendi!');
+            fetchProducts(); // Listeyi yenile
+          } catch (error: any) {
+            Alert.alert('Hata', error.message);
+          }
+        }}
+      >
+        <Text style={styles.testButtonText}>🔥 Test Ürünü Ekle</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity 
+        style={styles.refreshButton}
+        onPress={fetchProducts}
+      >
+        <Text style={styles.refreshButtonText}>🔄 Yenile</Text>
+      </TouchableOpacity>
+      
+      <FlatList
+        data={filteredProducts}
+        renderItem={renderProduct}
+        keyExtractor={item => item.id}
+        contentContainerStyle={styles.listContainer}
+        style={{ marginBottom: 100 }}
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>
+            {searchQuery ? 'Ürün bulunamadı' : products.length === 0 ? 'Henüz ürün yok. Barkod tarayarak ekleyin!' : 'Arama yapın'}
+          </Text>
+        }
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  loadingText: {
+    marginTop: 15,
+    fontSize: 16,
+    color: '#666',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  header: {
+    backgroundColor: '#2E5C8A',
+    padding: 20,
+    paddingTop: 10,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginBottom: 5,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: '#e0e0e0',
+  },
+  searchInput: {
+    backgroundColor: '#fff',
+    margin: 15,
+    padding: 15,
+    borderRadius: 10,
+    fontSize: 16,
+    borderWidth: 1,
+    borderColor: '#ddd',
+  },
+  testButton: {
+    backgroundColor: '#FF6B35',
+    marginHorizontal: 15,
+    marginBottom: 10,
+    padding: 15,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  testButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  refreshButton: {
+    backgroundColor: '#2E5C8A',
+    marginHorizontal: 15,
+    marginBottom: 15,
+    padding: 15,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  refreshButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  listContainer: {
+    padding: 15,
+    paddingTop: 5,
+    paddingBottom: 100,
+  },
+  productCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 15,
+    marginBottom: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  productName: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 5,
+    color: '#333',
+  },
+  barcode: {
+    fontSize: 12,
+    color: '#999',
+    marginBottom: 12,
+  },
+  pricesContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  priceBox: {
+    flex: 1,
+    alignItems: 'center',
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: '#f9f9f9',
+    marginHorizontal: 3,
+  },
+  cheapestBox: {
+    backgroundColor: '#e8f5e9',
+    borderWidth: 2,
+    borderColor: '#4caf50',
+  },
+  storeName: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 5,
+  },
+  price: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  cheapestPrice: {
+    color: '#4caf50',
+    fontSize: 18,
+  },
+  cheapestTag: {
+    marginTop: 8,
+    fontSize: 14,
+    color: '#4caf50',
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  emptyText: {
+    textAlign: 'center',
+    marginTop: 50,
+    fontSize: 16,
+    color: '#999',
   },
 });
