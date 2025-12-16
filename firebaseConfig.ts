@@ -3,12 +3,12 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyCLMXV7kAKiezjm-Wdfjp_0GJJOS1DLsiU",
-  authDomain: "marketpriceapp.firebaseapp.com",
-  projectId: "marketpriceapp",
-  storageBucket: "marketpriceapp.firebasestorage.app",
-  messagingSenderId: "332685481140",
-  appId: "1:332685481140:web:8cf321d70c91202f0773e1"
+  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 
 // Firebase'i başlat

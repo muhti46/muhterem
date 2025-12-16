@@ -52,7 +52,7 @@ async function scrapeRewe(searchTerm: string): Promise<{ name: string; price: nu
       return [];
     }
     
-    const data = await response.json();
+    const data: any = await response.json();
     
     return (data.products || []).map((p: any) => ({
       name: p.name,

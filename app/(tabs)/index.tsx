@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { FlatList, ListRenderItemInfo, SafeAreaView, StatusBar, StyleSheet, Text, TextInput, View, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { addDoc, collection, getDocs } from 'firebase/firestore';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, ListRenderItemInfo, SafeAreaView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { db } from '../../firebaseConfig';
-import { collection, addDoc, getDocs } from 'firebase/firestore';
 
 interface Product {
   id: string;
