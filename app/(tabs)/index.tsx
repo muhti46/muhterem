@@ -9,6 +9,7 @@ interface Product {
   priceRewe: number;
   priceAldi: number;
   priceLidl: number;
+  priceHerkules: number;
   barcode?: string;
 }
 
@@ -36,6 +37,7 @@ export default function App() {
           priceRewe: data.priceRewe || 0,
           priceAldi: data.priceAldi || 0,
           priceLidl: data.priceLidl || 0,
+          priceHerkules: data.priceHerkules || 0,
           barcode: data.barcode,
         });
       });
@@ -53,7 +55,8 @@ export default function App() {
     const prices: Record<string, number> = {
       'REWE': product.priceRewe,
       'Aldi': product.priceAldi,
-      'Lidl': product.priceLidl
+      'Lidl': product.priceLidl,
+      'Herkules': product.priceHerkules
     };
     
     let cheapest = 'REWE';
@@ -105,14 +108,21 @@ export default function App() {
               {item.priceLidl > 0 ? `€${item.priceLidl.toFixed(2)}` : '—'}
             </Text>
           </View>
+
+          <View style={[styles.priceBox, cheapest === 'Herkules' && item.priceHerkules > 0 && styles.cheapestBox]}>
+            <Text style={styles.storeName}>Herkules</Text>
+            <Text style={[styles.price, cheapest === 'Herkules' && item.priceHerkules > 0 && styles.cheapestPrice]}>
+              {item.priceHerkules > 0 ? `€${item.priceHerkules.toFixed(2)}` : '—'}
+            </Text>
+          </View>
         </View>
         
         {/* En ucuz göster (sadece fiyat varsa) */}
-        {(item.priceRewe > 0 || item.priceAldi > 0 || item.priceLidl > 0) && (
+        {(item.priceRewe > 0 || item.priceAldi > 0 || item.priceLidl > 0 || item.priceHerkules > 0) && (
           <Text style={styles.cheapestTag}>
             En ucuz: {cheapest} (€{
               Math.min(
-                ...[item.priceRewe, item.priceAldi, item.priceLidl].filter(p => p > 0)
+                ...[item.priceRewe, item.priceAldi, item.priceLidl, item.priceHerkules].filter(p => p > 0)
               ).toFixed(2)
             })
           </Text>

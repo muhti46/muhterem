@@ -9,8 +9,8 @@
 
 import * as cheerio from 'cheerio';
 import { initializeApp } from 'firebase/app';
-import { getFirestore, doc, setDoc, collection, getDocs } from 'firebase/firestore';
-import { MARKETS, MarketKey, Product } from './config';
+import { collection, doc, getDocs, getFirestore, setDoc } from 'firebase/firestore';
+import { MARKETS, MarketKey } from './config';
 
 // Firebase config
 const firebaseConfig = {

@@ -77,6 +77,7 @@ export default function AddProductScreen() {
           priceRewe: 0,
           priceAldi: 0,
           priceLidl: 0,
+          priceHerkules: 0,
           createdAt: new Date(),
           addedBy: 'user'
         };
@@ -85,6 +86,7 @@ export default function AddProductScreen() {
         if (selectedStore === 'REWE') newProduct.priceRewe = parseFloat(price);
         if (selectedStore === 'Aldi') newProduct.priceAldi = parseFloat(price);
         if (selectedStore === 'Lidl') newProduct.priceLidl = parseFloat(price);
+        if (selectedStore === 'Herkules') newProduct.priceHerkules = parseFloat(price);
 
         await addDoc(collection(db, 'products'), newProduct);
 
@@ -165,6 +167,21 @@ export default function AddProductScreen() {
                 selectedStore === 'Lidl' && styles.storeButtonTextSelected
               ]}>
                 Lidl
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.storeButton,
+                selectedStore === 'Herkules' && styles.storeButtonSelected
+              ]}
+              onPress={() => setSelectedStore('Herkules')}
+            >
+              <Text style={[
+                styles.storeButtonText,
+                selectedStore === 'Herkules' && styles.storeButtonTextSelected
+              ]}>
+                Herkules
               </Text>
             </TouchableOpacity>
           </View>

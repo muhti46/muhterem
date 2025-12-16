@@ -56,7 +56,7 @@ export default function ScannerScreen() {
         const product = querySnapshot.docs[0].data();
         Alert.alert(
           '✅ Ürün Bulundu!',
-          `${product.name}\n\nREWE: €${product.priceRewe}\nAldi: €${product.priceAldi}\nLidl: €${product.priceLidl}`,
+          `${product.name}\n\nREWE: €${product.priceRewe}\nAldi: €${product.priceAldi}\nLidl: €${product.priceLidl}\nHerkules: €${product.priceHerkules || 0}`,
           [
             { text: 'Tamam', onPress: () => setScanned(false) }
           ]
